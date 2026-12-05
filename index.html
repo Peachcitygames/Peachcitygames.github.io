@@ -38,9 +38,31 @@
   footer a:hover{text-decoration:underline}
   footer .links{margin-bottom:8px}
   footer .links a{margin:0 10px}
+  .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;background:#0d2140;border-bottom:2px solid #f5b942;padding:10px 16px}
+  .topbar .brand{color:#fff;font-weight:800;letter-spacing:.06em;text-decoration:none;font-size:1rem}
+  .topbar .brand span{color:#f5b942}
+  .topbar nav{display:flex;gap:4px}
+  .topbar nav a{color:#f2f5fa;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:.95rem}
+  .topbar nav a:hover{background:#f5b942;color:#0a1628}
+  .menu-btn{display:none;background:none;border:2px solid #f5b942;color:#f5b942;font-size:1.25rem;line-height:1;padding:6px 12px;border-radius:8px;cursor:pointer}
+  @media (max-width:640px){
+    .topbar nav{display:none;position:absolute;top:100%;right:0;left:0;background:#0d2140;flex-direction:column;padding:8px 16px 12px;border-bottom:2px solid #f5b942}
+    .topbar nav.open{display:flex}
+    .menu-btn{display:block}
+  }
 </style>
 </head>
 <body>
+<div class="topbar">
+  <a class="brand" href="#">PEACH CITY <span>GAMES</span></a>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav id="mainNav">
+    <a href="#about">About Us</a>
+    <a href="#products">Products</a>
+    <a href="#coming-soon">Coming Soon</a>
+    <a href="#checkout">Checkout</a>
+  </nav>
+</div>
 <header>
   <h1>PEACH CITY <span>GAMES</span></h1>
   <p class="sub">Indie game studio</p>
@@ -48,7 +70,7 @@
   <p class="fbwrap"><a class="btn btn-line" href="https://www.facebook.com/PeachCityGames">Follow us on Facebook</a></p>
 </header>
 
-<main>
+<main id="products">
   <section class="card">
     <img src="evasion-hero.jpg" alt="Evasion S — neon motorcycle chase art" width="800" height="450" loading="lazy">
     <div class="body">
@@ -75,7 +97,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="coming-soon">
     <img class="poster" src="monster-boxing-poster.jpg" alt="Monster Boxing teaser poster" width="600" height="800" loading="lazy">
     <div class="body">
       <h2>Monster Boxing<span class="badge">Coming Soon</span></h2>
@@ -83,6 +105,24 @@
       <div class="btns">
         <a class="btn btn-gold" href="https://peachcitygames.github.io/monster-boxing/">Visit the Teaser Site</a>
         <a class="btn btn-line" href="https://facebook.com/reel/1465365175158545/">Watch the Teaser Reel</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card small" id="about">
+    <div class="body">
+      <h2>About Us</h2>
+      <p>Peach City Games is an indie game studio founded by Marcus T. Walters. We make fast, fun games you can pick up and play — race, fight, and chase the next run. Our games are free to play on the web and on the Microsoft Store, with optional VIP extras.</p>
+    </div>
+  </section>
+
+  <section class="card small" id="checkout">
+    <div class="body">
+      <h2>Checkout</h2>
+      <p>Get the full games and VIP extras from the Microsoft Store. Evasion S VIP — $4.99 one-time. Soldier Showdown VIP — $3.99/year.</p>
+      <div class="btns">
+        <a class="btn btn-gold" href="https://apps.microsoft.com/detail/9NJ929QPZCPJ">Evasion S — Microsoft Store</a>
+        <a class="btn btn-line" href="https://apps.microsoft.com/detail/9NX52FT3JV3P">Soldier Showdown — Microsoft Store</a>
       </div>
     </div>
   </section>
@@ -106,5 +146,9 @@
   </p>
   <p>&copy; 2026 Peach City Games. Play. Fight. Race.</p>
 </footer>
+<script>
+document.getElementById('menuBtn').addEventListener('click',function(){var n=document.getElementById('mainNav');var o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);});
+document.querySelectorAll('#mainNav a').forEach(function(a){a.addEventListener('click',function(){document.getElementById('mainNav').classList.remove('open');});});
+</script>
 </body>
 </html>
