@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metastream — Buy &amp; Sell Worldwide</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f7ff; color: #12233f; }
+  header { background: #fff; text-align: center; padding: 18px 12px 0; border-bottom: 3px solid #0b5ed7; }
+  .wordmark { color: #0b5ed7; font-size: 44px; font-weight: 900; letter-spacing: 4px; line-height: 1; }
+  .tagline { color: #0b5ed7; font-size: 14px; font-weight: 700; letter-spacing: 2px; margin: 4px 0 8px; }
+  .river { display: block; width: 100%; height: 34px; }
+  .auth-bar { background: #fff; padding: 8px 12px; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #dbe7ff; font-size: 14px; flex-wrap: wrap; }
+  .auth-bar .who { flex: 1; color: #4a5a75; min-width: 180px; }
+  .auth-bar button { background: #0b5ed7; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .auth-bar button.ghost { background: #fff; color: #0b5ed7; border: 2px solid #0b5ed7; }
+  .fee-note { background: #e7f0ff; color: #0b3d91; font-size: 13px; padding: 8px 12px; text-align: center; border-bottom: 1px solid #c9dcff; }
+  .sample-banner { background: #e7f0ff; color: #0b3d91; font-size: 13px; padding: 8px 12px; text-align: center; border-bottom: 1px solid #c9dcff; }
+  .toolbar { position: sticky; top: 0; background: #f2f7ff; padding: 10px 12px; z-index: 10; border-bottom: 1px solid #dbe7ff; }
+  .toolbar input[type="search"], .toolbar select { width: 100%; padding: 10px; font-size: 16px; border: 2px solid #0b5ed7; border-radius: 8px; margin-bottom: 8px; background: #fff; color: #12233f; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .chip { flex: 0 0 auto; border: 2px solid #0b5ed7; background: #fff; color: #0b5ed7; border-radius: 20px; padding: 6px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .chip.active { background: #0b5ed7; color: #fff; }
+  .sell-btn { display: block; width: 100%; background: #0b5ed7; color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 17px; font-weight: 800; margin-top: 8px; cursor: pointer; }
+  #feed { padding: 12px; display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 720px; margin: 0 auto; }
+  @media (min-width: 560px) { #feed { grid-template-columns: 1fr 1fr; } }
+  .card { background: #fff; border: 1px solid #dbe7ff; border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: 0 1px 4px rgba(11,94,215,.12); }
+  .thumb { height: 130px; display: flex; align-items: center; justify-content: center; font-size: 54px; color: #fff; position: relative; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .cat-tag { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,.9); color: #0b5ed7; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 12px; }
+  .card-body { padding: 10px 12px; }
+  .card-body h3 { font-size: 16px; margin-bottom: 4px; }
+  .price { color: #0b5ed7; font-size: 19px; font-weight: 900; }
+  .meta { font-size: 13px; color: #4a5a75; margin-top: 4px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+  .badge.person { background: #e7f0ff; color: #0b5ed7; }
+  .badge.business { background: #0b5ed7; color: #fff; }
+  .badge.sample { background: #fff3cd; color: #664d03; }
+  .cond { font-size: 12px; font-weight: 700; color: #0b7a3d; }
+  .empty { text-align: center; color: #4a5a75; padding: 30px 10px; font-size: 15px; }
+  /* Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(10,30,60,.55); z-index: 50; overflow-y: auto; padding: 16px; }
+  .modal.open { display: block; }
+  .sheet { background: #fff; border-radius: 14px; max-width: 560px; margin: 20px auto; padding: 16px; }
+  .sheet h2 { color: #0b5ed7; font-size: 22px; margin-bottom: 6px; }
+  .sheet .thumb { border-radius: 10px; margin-bottom: 10px; height: 170px; }
+  .sheet p { font-size: 15px; line-height: 1.5; margin: 8px 0; }
+  .sheet label { display: block; font-size: 14px; font-weight: 700; margin: 10px 0 4px; }
+  .sheet input[type="email"], .sheet input[type="text"] { width: 100%; padding: 10px; font-size: 16px; border: 2px solid #bcd2f5; border-radius: 8px; background: #fff; color: #12233f; }
+  .btn { display: block; width: 100%; background: #0b5ed7; color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 16px; font-weight: 800; margin-top: 10px; cursor: pointer; }
+  .btn.ghost { background: #fff; color: #0b5ed7; border: 2px solid #0b5ed7; }
+  .close { float: right; background: none; border: none; font-size: 24px; cursor: pointer; color: #4a5a75; }
+  .msg-item { border-bottom: 1px solid #dbe7ff; padding: 10px 0; }
+  .msg-item:last-child { border-bottom: none; }
+  .msg-item .mmeta { font-size: 12px; color: #4a5a75; margin-bottom: 4px; }
+  /* Sell form */
+  #sellSection { display: none; max-width: 560px; margin: 0 auto; padding: 12px; }
+  #sellSection.open { display: block; }
+  #sellSection form { background: #fff; border: 1px solid #dbe7ff; border-radius: 12px; padding: 16px; }
+  #sellSection label { display: block; font-size: 14px; font-weight: 700; margin: 10px 0 4px; }
+  #sellSection input, #sellSection select, #sellSection textarea { width: 100%; padding: 10px; font-size: 16px; border: 2px solid #bcd2f5; border-radius: 8px; background: #fff; color: #12233f; }
+  #sellSection textarea { min-height: 80px; resize: vertical; }
+  .radio-row { display: flex; gap: 16px; font-weight: 400; }
+  .radio-row label { font-weight: 400; margin: 0; }
+  #photoPreview { max-width: 100%; border-radius: 8px; margin-top: 8px; display: none; }
+  footer { background: #0b5ed7; color: #fff; text-align: center; padding: 20px 14px 28px; margin-top: 20px; }
+  footer .fmark { font-size: 24px; font-weight: 900; letter-spacing: 3px; }
+  footer p { font-size: 14px; margin-top: 6px; line-height: 1.5; opacity: .95; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">METASTREAM</div>
+  <div class="tagline">BUY. SELL. CONNECT.</div>
+  <svg class="river" viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,18 C80,4 140,30 220,16 C300,2 360,28 440,14 C500,4 560,22 600,12 L600,34 L0,34 Z" fill="#0b5ed7" opacity="0.9"/>
+    <path d="M0,24 C90,12 160,32 250,20 C340,8 420,30 510,18 C560,12 590,20 600,18 L600,34 L0,34 Z" fill="#2f7de1" opacity="0.7"/>
+  </svg>
+</header>
+
+<div class="auth-bar">
+  <span class="who" id="authWho">Browsing as a guest — sign in to buy, sell or message.</span>
+  <button id="accountBtn" style="display:none">My account</button>
+  <button id="purchasesBtn" style="display:none">My purchases</button>
+  <button id="inboxBtn" style="display:none">My messages</button>
+  <button id="signOutBtn" style="display:none" class="ghost">Sign out</button>
+  <button id="authBtn">Sign in</button>
+</div>
+
+<div class="fee-note">Metastream takes 10% of the item price only — shipping goes straight to the seller.</div>
+<div class="sample-banner" id="sampleBanner" style="display:none"></div>
+
+<div class="toolbar">
+  <input type="search" id="searchBox" placeholder="Search products worldwide..." aria-label="Search listings">
+  <div class="chips" id="chips"></div>
+  <select id="sortSel" aria-label="Sort listings">
+    <option value="newest">Sort: Newest first</option>
+    <option value="low">Price: Low to High</option>
+    <option value="high">Price: High to Low</option>
+  </select>
+  <button class="sell-btn" id="sellToggle">+ Sell something</button>
+</div>
+
+<section id="sellSection">
+  <form id="sellForm">
+    <h2 style="color:#0b5ed7">Post a listing</h2>
+    <p id="sellWho" style="font-size:13px;color:#4a5a75"></p>
+    <label for="fTitle">Title</label>
+    <input id="fTitle" required maxlength="80" placeholder="e.g. Wireless headphones">
+    <label for="fPrice">Price (USD)</label>
+    <input id="fPrice" type="number" min="0" step="0.01" required placeholder="e.g. 59">
+    <label>Delivery</label>
+    <div class="radio-row">
+      <label><input type="radio" name="fDelivery" value="shipping" checked> Ship it</label>
+      <label><input type="radio" name="fDelivery" value="pickup"> Local pickup</label>
+    </div>
+    <div id="shipCostWrap">
+      <label for="fShip">Shipping cost (USD, flat — 0 = free shipping)</label>
+      <input id="fShip" type="number" min="0" step="0.01" placeholder="e.g. 5">
+    </div>
+    <p id="pickupNote" style="display:none;font-size:13px;color:#4a5a75;margin-top:6px">Local pickup: no shipping cost and no delivery address at checkout. Best for vehicles and oversize items — the buyer meets you in person, and for vehicles you sign the title over on the spot.</p>
+    <label for="fCategory">Category</label>
+    <select id="fCategory"></select>
+    <label>Condition</label>
+    <div class="radio-row">
+      <label><input type="radio" name="fCond" value="New" checked> New</label>
+      <label><input type="radio" name="fCond" value="Used"> Used</label>
+    </div>
+    <label for="fDesc">Description</label>
+    <textarea id="fDesc" required maxlength="300" placeholder="Tell buyers about your item..."></textarea>
+    <label for="fLoc">Location (city, country)</label>
+    <input id="fLoc" required maxlength="60" placeholder="e.g. Charlotte, USA">
+    <label for="fSeller">Your name</label>
+    <input id="fSeller" required maxlength="40" placeholder="Your name or business name">
+    <label>Seller type</label>
+    <div class="radio-row">
+      <label><input type="radio" name="fType" value="Person" checked> Person</label>
+      <label><input type="radio" name="fType" value="Business"> Business</label>
+    </div>
+    <label for="fPhoto">Photo (optional)</label>
+    <input id="fPhoto" type="file" accept="image/*">
+    <img id="photoPreview" alt="Photo preview">
+    <button class="btn" type="submit">Post listing</button>
+    <button class="btn ghost" type="button" id="sellCancel">Cancel</button>
+  </form>
+</section>
+
+<main id="feed"></main>
+
+<!-- Listing detail modal -->
+<div class="modal" id="detailModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="detailClose" aria-label="Close">&times;</button>
+    <div id="detailBody"></div>
+    <p id="detailSampleNote" style="display:none;font-size:13px;color:#664d03;background:#fff3cd;border-radius:8px;padding:8px 10px">Built-in sample listing — no real seller to message yet.</p>
+    <button class="btn" id="msgSellerBtn">Message seller</button>
+    <button class="btn ghost" id="detailBack">Back to feed</button>
+  </div>
+</div>
+
+<!-- Message modal -->
+<div class="modal" id="msgModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="msgClose" aria-label="Close">&times;</button>
+    <h2 id="msgTitle">Message seller</h2>
+    <p style="font-size:13px;color:#4a5a75">Your message goes to the seller through Metastream.</p>
+    <textarea id="msgText" style="width:100%;min-height:100px;padding:10px;font-size:16px;border:2px solid #bcd2f5;border-radius:8px" placeholder="Hi! Is this still available?"></textarea>
+    <button class="btn" id="msgSend">Send message</button>
+    <p id="msgSent" style="display:none;color:#0b7a3d;font-weight:700;margin-top:10px">Message sent.</p>
+  </div>
+</div>
+
+<!-- Inbox modal -->
+<div class="modal" id="inboxModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="inboxClose" aria-label="Close">&times;</button>
+    <h2>My messages</h2>
+    <div id="inboxBody"></div>
+  </div>
+</div>
+
+<!-- Sign-in / profile modal -->
+<div class="modal" id="authModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="authClose" aria-label="Close">&times;</button>
+    <div id="authSignin">
+      <h2>Sign in to Metastream</h2>
+      <p style="font-size:14px;color:#4a5a75">We will email you a sign-in link. No password to remember. You need to be signed in to buy, sell or message.</p>
+      <label for="authEmail">Email</label>
+      <input id="authEmail" type="email" placeholder="you@example.com">
+      <button class="btn" id="authSend">Email me a sign-in link</button>
+      <p id="authStatus" style="font-size:14px;margin-top:10px"></p>
+    </div>
+    <div id="profileSetup" style="display:none">
+      <h2>Set up your profile</h2>
+      <p style="font-size:14px;color:#4a5a75">Choose how you want to use Metastream. You can become a seller later from your account.</p>
+      <label>What do you want to do?</label>
+      <div class="radio-row">
+        <label><input type="radio" name="pAccount" value="buyer" checked> I want to buy</label>
+        <label><input type="radio" name="pAccount" value="seller"> I want to sell</label>
+      </div>
+      <label for="pName">Display name</label>
+      <input id="pName" type="text" maxlength="40" placeholder="Your name or business name">
+      <div id="sellerTypeWrap" style="display:none">
+        <label>Seller type</label>
+        <div class="radio-row">
+          <label><input type="radio" name="pType" value="person" checked> Person</label>
+          <label><input type="radio" name="pType" value="business"> Business</label>
+        </div>
+      </div>
+      <label for="pCountry">Country</label>
+      <input id="pCountry" type="text" maxlength="60" placeholder="e.g. USA">
+      <button class="btn" id="profileSave">Save profile</button>
+      <p id="profileStatus" style="font-size:14px;margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Account modal -->
+<div class="modal" id="accountModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="accountClose" aria-label="Close">&times;</button>
+    <h2>My account</h2>
+    <div id="accountBody"></div>
+    <div id="upgradeBox" style="display:none">
+      <h3 style="color:#0b5ed7;margin-top:14px">Become a seller</h3>
+      <p style="font-size:14px;color:#4a5a75">Sellers can post listings and get paid through Stripe. You keep your buyer access too.</p>
+      <label>Seller type</label>
+      <div class="radio-row">
+        <label><input type="radio" name="uType" value="person" checked> Person</label>
+        <label><input type="radio" name="uType" value="business"> Business</label>
+      </div>
+      <button class="btn" id="upgradeSave">Become a seller</button>
+      <p id="upgradeStatus" style="font-size:14px;margin-top:10px"></p>
+    </div>
+    <div id="paymentsBox" style="display:none">
+      <h3 style="color:#0b5ed7;margin-top:14px">Payments</h3>
+      <p id="paymentsStatus" style="font-size:14px;color:#4a5a75">Payments are not set up yet.</p>
+      <button class="btn" id="paymentsBtn">Set up payments</button>
+      <p id="paymentsNote" style="display:none;font-size:14px;color:#4a5a75;margin-top:10px">Stripe onboarding is coming soon. When it is ready, you will connect your bank here through Stripe so you can get paid. No action needed yet.</p>
+    </div>
+    <button class="btn ghost" id="accountListings" style="display:none">My listings</button>
+    <button class="btn ghost" id="accountSales" style="display:none">My sales / orders</button>
+    <button class="btn ghost" id="accountPurchases">My purchases</button>
+  </div>
+</div>
+
+<!-- Generic list modal: My listings / My sales / My purchases -->
+<div class="modal" id="listModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="listClose" aria-label="Close">&times;</button>
+    <h2 id="listTitle"></h2>
+    <div id="listBody"></div>
+  </div>
+</div>
+
+<footer>
+  <div class="fmark">METASTREAM</div>
+  <p>Metastream — Connecting buyers and sellers. Business to person.</p>
+  <p>Coming soon: real payments and worldwide shipping.</p>
+</footer>
+
+<script>
+"use strict";
+
+var SUPABASE_URL = "https://ohcfpvmcxyjsbjetbpxc.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9oY2Zwdm1jeHlqc2JqZXRicHhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzQwMDksImV4cCI6MjExMjI1MDAwOX0.2Drzl0GXROOE-hO5GbvgY9zHWwFkMBuEdD3i70g2brs";
+
+var sb = null;
+if (window.supabase) {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+var CATEGORIES = ["Electronics","Fashion","Home & Garden","Vehicles","Toys & Games","Sports","Books","Other"];
+
+var CAT_STYLE = {
+  "Electronics": { bg: "linear-gradient(135deg,#0b5ed7,#5aa2ff)", emoji: "\uD83D\uDCF1" },
+  "Fashion": { bg: "linear-gradient(135deg,#7b2fbe,#c07bff)", emoji: "\uD83D\uDC57" },
+  "Home & Garden": { bg: "linear-gradient(135deg,#0b7a3d,#4cc38a)", emoji: "\uD83C\uDFE0" },
+  "Vehicles": { bg: "linear-gradient(135deg,#c2410c,#ff9a3d)", emoji: "\uD83D\uDE97" },
+  "Toys & Games": { bg: "linear-gradient(135deg,#db2777,#ff7ab8)", emoji: "\uD83C\uDFAE" },
+  "Sports": { bg: "linear-gradient(135deg,#0891b2,#4dd0e1)", emoji: "\u26BD" },
+  "Books": { bg: "linear-gradient(135deg,#92400e,#d9a05b)", emoji: "\uD83D\uDCD6" },
+  "Other": { bg: "linear-gradient(135deg,#475569,#94a3b8)", emoji: "\uD83D\uDCE6" }
+};
+
+/* Built-in starter listings. Shown ONLY while the live listings table is
+   empty (or unreachable). Once real listings exist, these are hidden and
+   the feed shows real listings only. They are not real sellers. */
+var SAMPLE = [
+  { id: "s1", title: "iPhone 13 — 128GB, great condition", price: 349, category: "Electronics", location: "Charlotte, USA", seller: "Marcus", type: "Person", condition: "Used", desc: "Unlocked iPhone 13, battery health 89%. Comes with charger and case. No scratches on the screen.", delivery_method: "shipping", shipping_cents: 12, ts: 17 },
+  { id: "s2", title: "Vintage denim jacket, size M", price: 45, category: "Fashion", location: "London, UK", seller: "Amara", type: "Person", condition: "Used", desc: "Classic 90s denim jacket, barely worn. One small pocket stitch loose — easy fix.", delivery_method: "shipping", shipping_cents: 5, ts: 16 },
+  { id: "s3", title: "Solid oak bookshelf — 5 shelves", price: 80, category: "Home & Garden", location: "Toronto, Canada", seller: "NorthWood Store", type: "Business", condition: "New", desc: "Handmade solid oak bookshelf, 180cm tall. Free local delivery within Toronto.", delivery_method: "shipping", shipping_cents: 0, ts: 15 },
+  { id: "s4", title: "2015 Honda Civic — low mileage", price: 8500, category: "Vehicles", location: "Lagos, Nigeria", seller: "Ada Motors", type: "Business", condition: "Used", desc: "Single owner, 62,000 km, full service history. Aircon cold, tyres new.", delivery_method: "pickup", shipping_cents: 0, ts: 14 },
+  { id: "s5", title: "Nintendo Switch + 3 games", price: 220, category: "Toys & Games", location: "Tokyo, Japan", seller: "Kenji", type: "Person", condition: "Used", desc: "Switch console with dock, two Joy-Cons, and three games. Works perfectly.", delivery_method: "shipping", shipping_cents: 8, ts: 13 },
+  { id: "s6", title: "Mountain bike 27.5 inch, 21 gears", price: 310, category: "Sports", location: "Berlin, Germany", seller: "Lena", type: "Person", condition: "Used", desc: "Lightweight aluminium frame, new brake pads fitted last month. Ridden twice a week.", delivery_method: "shipping", shipping_cents: 15, ts: 12 },
+  { id: "s7", title: "The Dragon's Eye — signed copy", price: 25, category: "Books", location: "Charlotte, USA", seller: "Peach City Books", type: "Business", condition: "New", desc: "Signed first edition of The Boy Chosen: The Dragon's Eye by Marcus T. Walters.", delivery_method: "shipping", shipping_cents: 4, ts: 11 },
+  { id: "s8", title: "Leather sofa, 3-seater, brown", price: 420, category: "Home & Garden", location: "Sydney, Australia", seller: "Outback Furnishings", type: "Business", condition: "Used", desc: "Genuine leather sofa in very good shape. No pets, no smoking home. Pickup only.", delivery_method: "pickup", shipping_cents: 0, ts: 10 },
+  { id: "s9", title: "Wireless noise-cancelling headphones", price: 59, category: "Electronics", location: "Mumbai, India", seller: "TechKart", type: "Business", condition: "New", desc: "Brand new, sealed box. 30-hour battery, Bluetooth 5.3, 1-year warranty.", delivery_method: "shipping", shipping_cents: 0, ts: 9 },
+  { id: "s10", title: "Football boots, size 10", price: 38, category: "Sports", location: "Nairobi, Kenya", seller: "Kamau", type: "Person", condition: "Used", desc: "Firm-ground boots, worn for one season. Still plenty of grip left.", delivery_method: "shipping", shipping_cents: 6, ts: 8 },
+  { id: "s11", title: "Handmade ceramic vase, blue glaze", price: 32, category: "Other", location: "Paris, France", seller: "Atelier Bleu", type: "Business", condition: "New", desc: "Hand-thrown stoneware vase with a deep blue river glaze. One of a kind.", delivery_method: "shipping", shipping_cents: 7, ts: 7 },
+  { id: "s12", title: "Canon EOS DSLR camera + 18-55mm lens", price: 475, category: "Electronics", location: "Seoul, South Korea", seller: "Min-jun", type: "Person", condition: "Used", desc: "Shutter count under 10k. Includes lens, battery, charger and camera bag.", delivery_method: "shipping", shipping_cents: 10, ts: 6 },
+  { id: "s13", title: "Kids' board game bundle — 5 games", price: 18, category: "Toys & Games", location: "Mexico City, Mexico", seller: "Sofia", type: "Person", condition: "Used", desc: "Five family board games, all pieces counted and complete. Ages 5+.", delivery_method: "shipping", shipping_cents: 5, ts: 5 },
+  { id: "s14", title: "Gold-tone wristwatch, quartz", price: 150, category: "Fashion", location: "Dubai, UAE", seller: "Golden Hour", type: "Business", condition: "New", desc: "Elegant gold-tone watch, sapphire-coated glass, water resistant. Gift box included.", delivery_method: "shipping", shipping_cents: 9, ts: 4 },
+  { id: "s15", title: "Electric scooter, 25 km range", price: 280, category: "Vehicles", location: "Manila, Philippines", seller: "Ramon", type: "Person", condition: "Used", desc: "Folding e-scooter, new battery fitted in November. Top speed 25 km/h.", delivery_method: "pickup", shipping_cents: 0, ts: 3 },
+  { id: "s16", title: "Cookbook set — 3 books", price: 22, category: "Books", location: "Johannesburg, South Africa", seller: "Thandi", type: "Person", condition: "Used", desc: "Three cookbooks: African dishes, baking basics, and weeknight meals. Clean pages.", delivery_method: "shipping", shipping_cents: 4, ts: 2 }
+];
+
+var state = { q: "", cat: "All", sort: "newest" };
+var currentDetail = null;
+var currentUser = null;
+var myProfile = null;
+var realListings = [];
+var photoFile = null;
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function money(n) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+function badgeClass(t) { return t === "Business" ? "business" : "person"; }
+
+function toV1(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    price: row.price_cents / 100,
+    category: row.category,
+    location: row.city + ", " + row.country,
+    seller: row.profiles && row.profiles.display_name ? row.profiles.display_name : "Seller",
+    type: row.profiles && row.profiles.seller_type === "business" ? "Business" : "Person",
+    condition: row.condition === "new" ? "New" : "Used",
+    desc: row.description,
+    photo: row.photo_urls && row.photo_urls[0] ? row.photo_urls[0] : "",
+    delivery_method: row.delivery_method || "shipping",
+    shipping_cents: row.shipping_cents || 0,
+    status: row.status || "active",
+    ts: new Date(row.created_at).getTime(),
+    sellerId: row.seller_id,
+    isSample: false
+  };
+}
+
+function deliveryText(l) {
+  if (l.delivery_method === "pickup") {
+    var city = (l.location || "").split(",")[0].trim();
+    return "Local pickup — " + city;
+  }
+  if (!l.shipping_cents) return "Free shipping";
+  return "Ships for " + money(l.shipping_cents / 100);
+}
+
+function allListings() {
+  if (realListings.length > 0) return realListings;
+  SAMPLE.forEach(function (s) { s.isSample = true; });
+  return SAMPLE;
+}
+
+async function refreshFeed() {
+  var banner = document.getElementById("sampleBanner");
+  if (!sb) {
+    realListings = [];
+    banner.style.display = "block";
+    banner.textContent = "Could not reach the live database — showing built-in sample listings.";
+    renderFeed();
+    return;
+  }
+  var res = await sb.from("listings").select("*, profiles(display_name, seller_type)").eq("status", "active").order("created_at", { ascending: false });
+  if (res.error) {
+    realListings = [];
+    banner.style.display = "block";
+    banner.textContent = "Could not load live listings — showing built-in sample listings.";
+    renderFeed();
+    return;
+  }
+  realListings = (res.data || []).map(toV1);
+  if (realListings.length === 0) {
+    banner.style.display = "block";
+    banner.textContent = "Showing built-in sample listings — the first real listings will replace them as sellers post.";
+  } else {
+    banner.style.display = "none";
+  }
+  renderFeed();
+}
+
+function thumbHtml(l, big) {
+  var st = CAT_STYLE[l.category] || CAT_STYLE["Other"];
+  if (l.photo) {
+    return '<div class="thumb" style="background:#dbe7ff"><img src="' + l.photo + '" alt=""><span class="cat-tag">' + esc(l.category) + '</span></div>';
+  }
+  return '<div class="thumb" style="background:' + st.bg + '"><span>' + st.emoji + '</span><span class="cat-tag">' + esc(l.category) + '</span></div>';
+}
+
+function renderChips() {
+  var wrap = document.getElementById("chips");
+  var html = "";
+  ["All"].concat(CATEGORIES).forEach(function (c) {
+    html += '<button class="chip' + (state.cat === c ? " active" : "") + '" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll(".chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.cat = btn.getAttribute("data-cat");
+      renderChips();
+      renderFeed();
+    });
+  });
+}
+
+function filtered() {
+  var list = allListings().slice();
+  if (state.cat !== "All") list = list.filter(function (l) { return l.category === state.cat; });
+  if (state.q) {
+    var q = state.q.toLowerCase();
+    list = list.filter(function (l) {
+      return (l.title + " " + l.desc + " " + l.location + " " + l.seller + " " + l.category).toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  if (state.sort === "low") list.sort(function (a, b) { return a.price - b.price; });
+  else if (state.sort === "high") list.sort(function (a, b) { return b.price - a.price; });
+  else list.sort(function (a, b) { return b.ts - a.ts; });
+  return list;
+}
+
+function renderFeed() {
+  var feed = document.getElementById("feed");
+  var list = filtered();
+  if (!list.length) {
+    feed.innerHTML = '<div class="empty">No listings match. Try a different search or category.</div>';
+    return;
+  }
+  var html = "";
+  list.forEach(function (l) {
+    html += '<article class="card" data-id="' + esc(l.id) + '">'
+      + thumbHtml(l)
+      + '<div class="card-body"><h3>' + esc(l.title) + '</h3>'
+      + '<div class="price">' + money(l.price) + '</div>'
+      + '<div class="meta">' + esc(l.location) + ' &middot; <span class="cond">' + esc(l.condition) + '</span></div>'
+      + '<div class="meta">' + esc(l.seller) + '<span class="badge ' + badgeClass(l.type) + '">' + esc(l.type) + '</span>' + (l.isSample ? '<span class="badge sample">Sample</span>' : '') + '</div>'
+      + '</div></article>';
+  });
+  feed.innerHTML = html;
+  feed.querySelectorAll(".card").forEach(function (card) {
+    card.addEventListener("click", function () { openDetail(card.getAttribute("data-id")); });
+  });
+}
+
+function findListing(id) {
+  var list = allListings();
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
+function openDetail(id) {
+  var l = findListing(id);
+  if (!l) return;
+  currentDetail = l;
+  var body = document.getElementById("detailBody");
+  body.innerHTML = thumbHtml(l)
+    + "<h2>" + esc(l.title) + "</h2>"
+    + '<div class="price" style="font-size:24px">' + money(l.price) + '</div>'
+    + '<p><strong>Category:</strong> ' + esc(l.category) + ' &nbsp; <strong>Condition:</strong> <span class="cond">' + esc(l.condition) + '</span></p>'
+    + "<p><strong>Location:</strong> " + esc(l.location) + "</p>"
+    + "<p><strong>Seller:</strong> " + esc(l.seller) + '<span class="badge ' + badgeClass(l.type) + '">' + esc(l.type) + "</span></p>"
+    + "<p><strong>Delivery:</strong> " + esc(deliveryText(l)) + "</p>"
+    + "<p>" + esc(l.desc) + "</p>"
+    + '<p style="font-size:13px;color:#4a5a75">Metastream fee: 10% of the item price only (' + money(l.price * 0.10) + '). Shipping goes straight to the seller. No payment is taken in this version yet — checkout is coming soon.</p>';
+  if (l.isSample) {
+    document.getElementById("msgSellerBtn").style.display = "none";
+    document.getElementById("detailSampleNote").style.display = "block";
+  } else {
+    document.getElementById("msgSellerBtn").style.display = "block";
+    document.getElementById("detailSampleNote").style.display = "none";
+  }
+  document.getElementById("detailModal").classList.add("open");
+}
+function closeDetail() { document.getElementById("detailModal").classList.remove("open"); }
+
+/* ---------- Auth ---------- */
+
+function openAuth() {
+  if (currentUser && !myProfile) {
+    document.getElementById("authSignin").style.display = "none";
+    document.getElementById("profileSetup").style.display = "block";
+  } else {
+    document.getElementById("authSignin").style.display = "block";
+    document.getElementById("profileSetup").style.display = "none";
+  }
+  document.getElementById("authModal").classList.add("open");
+}
+function closeAuth() { document.getElementById("authModal").classList.remove("open"); }
+
+/* A seller account can post listings; a buyer account cannot.
+   (The database enforces this too — its listings INSERT policy
+   requires account_type = 'seller'.) */
+function isSeller() {
+  return !!(myProfile && myProfile.account_type === "seller");
+}
+
+function updateAuthUI() {
+  var who = document.getElementById("authWho");
+  var signInBtn = document.getElementById("authBtn");
+  var inboxBtn = document.getElementById("inboxBtn");
+  var signOutBtn = document.getElementById("signOutBtn");
+  var accountBtn = document.getElementById("accountBtn");
+  var purchasesBtn = document.getElementById("purchasesBtn");
+  var sellToggle = document.getElementById("sellToggle");
+  if (currentUser) {
+    var role = myProfile && myProfile.account_type ? myProfile.account_type : "buyer";
+    who.textContent = "Signed in as " + currentUser.email + " — " + (role === "seller" ? "Seller" : "Buyer") + " account";
+    signInBtn.style.display = "none";
+    inboxBtn.style.display = "inline-block";
+    signOutBtn.style.display = "inline-block";
+    accountBtn.style.display = "inline-block";
+    purchasesBtn.style.display = "inline-block";
+    /* Buyers never see the Sell button; sellers always do. */
+    sellToggle.style.display = isSeller() ? "block" : "none";
+    if (!isSeller()) document.getElementById("sellSection").classList.remove("open");
+  } else {
+    who.textContent = "Browsing as a guest — sign in to buy, sell or message.";
+    signInBtn.style.display = "inline-block";
+    inboxBtn.style.display = "none";
+    signOutBtn.style.display = "none";
+    accountBtn.style.display = "none";
+    purchasesBtn.style.display = "none";
+    sellToggle.style.display = "block";
+  }
+}
+
+async function loadProfile() {
+  if (!currentUser) { myProfile = null; return; }
+  var res = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+  myProfile = res.data || null;
+  updateAuthUI();
+  if (!myProfile) {
+    document.getElementById("authSignin").style.display = "none";
+    document.getElementById("profileSetup").style.display = "block";
+    document.getElementById("authModal").classList.add("open");
+  }
+}
+
+async function initAuth() {
+  updateAuthUI();
+  if (!sb) return;
+  var sess = await sb.auth.getSession();
+  currentUser = sess.data && sess.data.session ? sess.data.session.user : null;
+  updateAuthUI();
+  if (currentUser) await loadProfile();
+  sb.auth.onAuthStateChange(async function (event, session) {
+    currentUser = session ? session.user : null;
+    updateAuthUI();
+    if (currentUser && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) await loadProfile();
+    if (!currentUser) myProfile = null;
+  });
+}
+
+async function sendSignInLink() {
+  var email = document.getElementById("authEmail").value.trim();
+  var st = document.getElementById("authStatus");
+  if (!email || email.indexOf("@") === -1) { st.textContent = "Enter a valid email address."; return; }
+  if (!sb) { st.textContent = "Could not reach the sign-in service. Check your connection and try again."; return; }
+  st.textContent = "Sending link...";
+  var res = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.href } });
+  if (res.error) st.textContent = "Could not send the link: " + res.error.message;
+  else st.textContent = "Check your email — click the sign-in link to finish signing in.";
+}
+
+async function saveProfile() {
+  var name = document.getElementById("pName").value.trim();
+  var acctEl = document.querySelector('input[name="pAccount"]:checked');
+  var typeEl = document.querySelector('input[name="pType"]:checked');
+  var country = document.getElementById("pCountry").value.trim();
+  var st = document.getElementById("profileStatus");
+  if (!name) { st.textContent = "Enter a display name."; return; }
+  if (!currentUser) { st.textContent = "Sign in first."; return; }
+  var accountType = acctEl ? acctEl.value : "buyer";
+  var sellerType = typeEl ? typeEl.value : "person";
+  var res = await sb.from("profiles").upsert({ id: currentUser.id, display_name: name, account_type: accountType, seller_type: sellerType, country: country || null });
+  if (res.error) { st.textContent = "Could not save: " + res.error.message; return; }
+  myProfile = { id: currentUser.id, display_name: name, account_type: accountType, seller_type: sellerType, country: country };
+  document.getElementById("fSeller").value = name;
+  updateAuthUI();
+  closeAuth();
+}
+
+/* ---------- Messages ---------- */
+
+function openMsg() {
+  if (!currentDetail || currentDetail.isSample) return;
+  if (!currentUser || !myProfile) { openAuth(); return; }
+  document.getElementById("msgTitle").textContent = "Message " + currentDetail.seller;
+  document.getElementById("msgText").value = "";
+  document.getElementById("msgSent").style.display = "none";
+  document.getElementById("msgModal").classList.add("open");
+}
+function closeMsg() { document.getElementById("msgModal").classList.remove("open"); }
+
+async function sendMessage() {
+  var text = document.getElementById("msgText").value.trim();
+  if (!text || !currentDetail || !currentUser) return;
+  var res = await sb.from("messages").insert({ listing_id: currentDetail.id, sender_id: currentUser.id, receiver_id: currentDetail.sellerId, body: text });
+  if (res.error) { alert("Could not send message: " + res.error.message); return; }
+  document.getElementById("msgSent").style.display = "block";
+}
+
+async function openInbox() {
+  if (!currentUser) { openAuth(); return; }
+  var body = document.getElementById("inboxBody");
+  body.innerHTML = "<p>Loading messages...</p>";
+  document.getElementById("inboxModal").classList.add("open");
+  var res = await sb.from("messages").select("*, listings(title)").or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id).order("created_at", { ascending: false }).limit(50);
+  if (res.error) { body.innerHTML = "<p>Could not load messages: " + esc(res.error.message) + "</p>"; return; }
+  var msgs = res.data || [];
+  if (!msgs.length) { body.innerHTML = "<p>No messages yet.</p>"; return; }
+  var otherIds = [];
+  msgs.forEach(function (m) {
+    var other = m.sender_id === currentUser.id ? m.receiver_id : m.sender_id;
+    if (otherIds.indexOf(other) === -1) otherIds.push(other);
+  });
+  var names = {};
+  if (otherIds.length) {
+    var pr = await sb.from("profiles").select("id, display_name").in("id", otherIds);
+    (pr.data || []).forEach(function (p) { names[p.id] = p.display_name; });
+  }
+  var html = "";
+  msgs.forEach(function (m) {
+    var other = m.sender_id === currentUser.id ? m.receiver_id : m.sender_id;
+    var dir = m.sender_id === currentUser.id ? "To " : "From ";
+    var title = m.listings ? m.listings.title : "";
+    html += '<div class="msg-item"><div class="mmeta">' + esc(dir) + esc(names[other] || "Seller") + " &middot; " + esc(title) + " &middot; " + esc(new Date(m.created_at).toLocaleString()) + '</div><div>' + esc(m.body) + "</div></div>";
+  });
+  body.innerHTML = html;
+}
+function closeInbox() { document.getElementById("inboxModal").classList.remove("open"); }
+
+/* ---------- Account: upgrade buyer -> seller, payments prompt ---------- */
+
+function openAccount() {
+  if (!currentUser) { openAuth(); return; }
+  var body = document.getElementById("accountBody");
+  var role = myProfile && myProfile.account_type === "seller" ? "Seller" : "Buyer";
+  var html = "<p><strong>" + esc(myProfile ? myProfile.display_name : currentUser.email) + "</strong></p>"
+    + "<p style=\"font-size:14px;color:#4a5a75\">" + esc(currentUser.email) + "</p>"
+    + "<p style=\"font-size:14px;color:#4a5a75\">Account type: <strong>" + role + "</strong>"
+    + (myProfile && myProfile.account_type === "seller" ? " (" + esc(myProfile.seller_type === "business" ? "Business" : "Person") + ")" : "")
+    + (myProfile && myProfile.country ? " &middot; " + esc(myProfile.country) : "") + "</p>";
+  body.innerHTML = html;
+  var seller = isSeller();
+  document.getElementById("upgradeBox").style.display = seller ? "none" : "block";
+  document.getElementById("paymentsBox").style.display = seller ? "block" : "none";
+  document.getElementById("accountListings").style.display = seller ? "block" : "none";
+  document.getElementById("accountSales").style.display = seller ? "block" : "none";
+  document.getElementById("upgradeStatus").textContent = "";
+  document.getElementById("paymentsNote").style.display = "none";
+  document.getElementById("accountModal").classList.add("open");
+}
+function closeAccount() { document.getElementById("accountModal").classList.remove("open"); }
+
+async function upgradeToSeller() {
+  var st = document.getElementById("upgradeStatus");
+  if (!currentUser) { st.textContent = "Sign in first."; return; }
+  var typeEl = document.querySelector('input[name="uType"]:checked');
+  var sellerType = typeEl ? typeEl.value : "person";
+  var res = await sb.from("profiles").update({ account_type: "seller", seller_type: sellerType }).eq("id", currentUser.id);
+  if (res.error) { st.textContent = "Could not upgrade: " + res.error.message; return; }
+  myProfile.account_type = "seller";
+  myProfile.seller_type = sellerType;
+  updateAuthUI();
+  openAccount();
+  alert("You are now a seller! You can post listings with the + Sell something button.");
+}
+
+/* ---------- My listings / My sales / My purchases ---------- */
+
+function openListModal(title) {
+  document.getElementById("listTitle").textContent = title;
+  document.getElementById("listBody").innerHTML = "<p>Loading...</p>";
+  document.getElementById("listModal").classList.add("open");
+}
+function closeListModal() { document.getElementById("listModal").classList.remove("open"); }
+
+async function openMyListings() {
+  if (!currentUser || !isSeller()) return;
+  openListModal("My listings");
+  var body = document.getElementById("listBody");
+  var res = await sb.from("listings").select("*, profiles(display_name, seller_type)").eq("seller_id", currentUser.id).order("created_at", { ascending: false });
+  if (res.error) { body.innerHTML = "<p>Could not load your listings: " + esc(res.error.message) + "</p>"; return; }
+  var rows = res.data || [];
+  if (!rows.length) { body.innerHTML = "<p>You have no listings yet. Tap + Sell something to post your first one.</p>"; return; }
+  var html = "";
+  rows.map(toV1).forEach(function (l) {
+    html += '<div class="msg-item"><div><strong>' + esc(l.title) + '</strong> — ' + money(l.price) + '</div>'
+      + '<div class="mmeta">' + esc(l.category) + ' &middot; ' + esc(l.condition) + ' &middot; ' + esc(deliveryText(l)) + ' &middot; ' + esc(l.status || "active") + '</div></div>';
+  });
+  body.innerHTML = html;
+}
+
+function orderRowHtml(o) {
+  return '<div class="msg-item"><div><strong>' + esc(o.listings ? o.listings.title : "Item") + '</strong> — ' + money((o.amount_cents || 0) / 100) + '</div>'
+    + '<div class="mmeta">Status: ' + esc(o.status || "pending") + ' &middot; ' + esc(new Date(o.created_at).toLocaleDateString()) + '</div></div>';
+}
+
+async function openMySales() {
+  if (!currentUser || !isSeller()) return;
+  openListModal("My sales / orders");
+  var body = document.getElementById("listBody");
+  var res = await sb.from("orders").select("*, listings(title)").eq("seller_id", currentUser.id).order("created_at", { ascending: false });
+  if (res.error) { body.innerHTML = "<p>Could not load your sales: " + esc(res.error.message) + "</p>"; return; }
+  var rows = res.data || [];
+  if (!rows.length) { body.innerHTML = "<p>No sales yet. Checkout is coming soon — when buyers can pay, your sales will show here.</p>"; return; }
+  var html = "";
+  rows.forEach(function (o) { html += orderRowHtml(o); });
+  body.innerHTML = html;
+}
+
+async function openMyPurchases() {
+  if (!currentUser) { openAuth(); return; }
+  openListModal("My purchases");
+  var body = document.getElementById("listBody");
+  var res = await sb.from("orders").select("*, listings(title)").eq("buyer_id", currentUser.id).order("created_at", { ascending: false });
+  if (res.error) { body.innerHTML = "<p>Could not load your purchases: " + esc(res.error.message) + "</p>"; return; }
+  var rows = res.data || [];
+  if (!rows.length) { body.innerHTML = "<p>No purchases yet. Checkout is coming soon — when you buy something, it will show here with its tracking.</p>"; return; }
+  var html = "";
+  rows.forEach(function (o) { html += orderRowHtml(o); });
+  body.innerHTML = html;
+}
+
+/* ---------- Sell form ---------- */
+
+function initForm() {
+  var sel = document.getElementById("fCategory");
+  CATEGORIES.forEach(function (c) {
+    var o = document.createElement("option");
+    o.value = c; o.textContent = c;
+    sel.appendChild(o);
+  });
+  /* Delivery choice: shipping shows the cost field, pickup hides it. */
+  document.querySelectorAll('input[name="fDelivery"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      var pickup = document.querySelector('input[name="fDelivery"]:checked').value === "pickup";
+      document.getElementById("shipCostWrap").style.display = pickup ? "none" : "block";
+      document.getElementById("pickupNote").style.display = pickup ? "block" : "none";
+    });
+  });
+  document.getElementById("fPhoto").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) {
+      photoFile = null;
+      document.getElementById("photoPreview").style.display = "none";
+      return;
+    }
+    photoFile = file;
+    var prev = document.getElementById("photoPreview");
+    prev.src = URL.createObjectURL(file);
+    prev.style.display = "block";
+  });
+  document.getElementById("sellForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (!currentUser) { openAuth(); return; }
+    /* Client-side block: buyer accounts must never reach this submit.
+       (The database listings INSERT policy blocks it server-side too.) */
+    if (!isSeller()) {
+      alert("Your account is a buyer account. Become a seller from My account to post listings.");
+      return;
+    }
+    var cond = document.querySelector('input[name="fCond"]:checked');
+    var type = document.querySelector('input[name="fType"]:checked');
+    var delivery = document.querySelector('input[name="fDelivery"]:checked');
+    var deliveryMethod = delivery ? delivery.value : "shipping";
+    var shipCost = deliveryMethod === "pickup" ? 0 : (parseFloat(document.getElementById("fShip").value) || 0);
+    var title = document.getElementById("fTitle").value.trim();
+    var price = parseFloat(document.getElementById("fPrice").value) || 0;
+    var category = document.getElementById("fCategory").value;
+    var desc = document.getElementById("fDesc").value.trim();
+    var loc = document.getElementById("fLoc").value.trim();
+    var sellerName = document.getElementById("fSeller").value.trim();
+    var sellerType = type ? type.value.toLowerCase() : "person";
+    var parts = loc.split(",");
+    var city = parts[0].trim();
+    var country = parts.slice(1).join(",").trim() || city;
+
+    /* Profile must exist first (listings join it, and the FK requires it).
+       Keep the seller account type — never downgrade it here. */
+    var up = await sb.from("profiles").upsert({ id: currentUser.id, display_name: sellerName, account_type: "seller", seller_type: sellerType, country: country });
+    if (up.error) { alert("Could not save your profile: " + up.error.message); return; }
+    myProfile = { id: currentUser.id, display_name: sellerName, account_type: "seller", seller_type: sellerType, country: country };
+
+    /* Photo upload to the listing-photos bucket, in the seller's own folder. */
+    var photoUrls = [];
+    if (photoFile) {
+      var safeName = photoFile.name.replace(/[^A-Za-z0-9._-]/g, "-");
+      var path = currentUser.id + "/" + Date.now() + "-" + safeName;
+      var upRes = await sb.storage.from("listing-photos").upload(path, photoFile);
+      if (upRes.error) { alert("Photo upload failed: " + upRes.error.message); return; }
+      var pub = sb.storage.from("listing-photos").getPublicUrl(path);
+      photoUrls = [pub.data.publicUrl];
+    }
+
+    var ins = await sb.from("listings").insert({
+      seller_id: currentUser.id,
+      title: title,
+      description: desc,
+      price_cents: Math.round(price * 100),
+      currency: "USD",
+      category: category,
+      condition: cond ? cond.value.toLowerCase() : "used",
+      city: city,
+      country: country,
+      photo_urls: photoUrls,
+      delivery_method: deliveryMethod,
+      shipping_cents: Math.round(shipCost * 100),
+      status: "active"
+    });
+    if (ins.error) { alert("Could not post listing: " + ins.error.message); return; }
+
+    document.getElementById("sellForm").reset();
+    document.getElementById("photoPreview").style.display = "none";
+    photoFile = null;
+    document.getElementById("sellSection").classList.remove("open");
+    state.q = ""; document.getElementById("searchBox").value = "";
+    state.cat = "All"; renderChips();
+    await refreshFeed();
+    window.scrollTo(0, 0);
+    alert("Your listing is live worldwide!");
+  });
+}
+
+/* ---------- Wire-up ---------- */
+
+document.getElementById("searchBox").addEventListener("input", function (e) {
+  state.q = e.target.value.trim();
+  renderFeed();
+});
+document.getElementById("sortSel").addEventListener("change", function (e) {
+  state.sort = e.target.value;
+  renderFeed();
+});
+document.getElementById("sellToggle").addEventListener("click", function () {
+  if (!currentUser) { openAuth(); return; }
+  if (!isSeller()) {
+    alert("Your account is a buyer account. Become a seller from My account to post listings.");
+    return;
+  }
+  if (myProfile) {
+    document.getElementById("fSeller").value = myProfile.display_name || "";
+    var typeRadio = document.querySelector('input[name="fType"][value="' + (myProfile.seller_type === "business" ? "Business" : "Person") + '"]');
+    if (typeRadio) typeRadio.checked = true;
+    document.getElementById("sellWho").textContent = "Posting as " + (myProfile.display_name || currentUser.email) + ". Your listing goes live worldwide.";
+  } else {
+    document.getElementById("sellWho").textContent = "Posting as " + currentUser.email + ". Your listing goes live worldwide.";
+  }
+  var s = document.getElementById("sellSection");
+  s.classList.toggle("open");
+  if (s.classList.contains("open")) s.scrollIntoView({ behavior: "smooth" });
+});
+document.getElementById("sellCancel").addEventListener("click", function () {
+  document.getElementById("sellSection").classList.remove("open");
+});
+document.getElementById("detailClose").addEventListener("click", closeDetail);
+document.getElementById("detailBack").addEventListener("click", closeDetail);
+document.getElementById("detailModal").addEventListener("click", function (e) {
+  if (e.target === this) closeDetail();
+});
+document.getElementById("msgSellerBtn").addEventListener("click", openMsg);
+document.getElementById("msgClose").addEventListener("click", closeMsg);
+document.getElementById("msgModal").addEventListener("click", function (e) {
+  if (e.target === this) closeMsg();
+});
+document.getElementById("msgSend").addEventListener("click", sendMessage);
+document.getElementById("inboxBtn").addEventListener("click", openInbox);
+document.getElementById("inboxClose").addEventListener("click", closeInbox);
+document.getElementById("inboxModal").addEventListener("click", function (e) {
+  if (e.target === this) closeInbox();
+});
+document.getElementById("authBtn").addEventListener("click", openAuth);
+document.getElementById("authClose").addEventListener("click", closeAuth);
+document.getElementById("authModal").addEventListener("click", function (e) {
+  if (e.target === this) closeAuth();
+});
+document.getElementById("authSend").addEventListener("click", sendSignInLink);
+document.getElementById("profileSave").addEventListener("click", saveProfile);
+/* Profile setup: seller type only matters for seller accounts. */
+document.querySelectorAll('input[name="pAccount"]').forEach(function (r) {
+  r.addEventListener("change", function () {
+    var seller = document.querySelector('input[name="pAccount"]:checked').value === "seller";
+    document.getElementById("sellerTypeWrap").style.display = seller ? "block" : "none";
+  });
+});
+document.getElementById("accountBtn").addEventListener("click", openAccount);
+document.getElementById("accountClose").addEventListener("click", closeAccount);
+document.getElementById("accountModal").addEventListener("click", function (e) {
+  if (e.target === this) closeAccount();
+});
+document.getElementById("upgradeSave").addEventListener("click", upgradeToSeller);
+document.getElementById("paymentsBtn").addEventListener("click", function () {
+  document.getElementById("paymentsNote").style.display = "block";
+});
+document.getElementById("accountListings").addEventListener("click", function () {
+  closeAccount();
+  openMyListings();
+});
+document.getElementById("accountSales").addEventListener("click", function () {
+  closeAccount();
+  openMySales();
+});
+document.getElementById("accountPurchases").addEventListener("click", function () {
+  closeAccount();
+  openMyPurchases();
+});
+document.getElementById("purchasesBtn").addEventListener("click", openMyPurchases);
+document.getElementById("listClose").addEventListener("click", closeListModal);
+document.getElementById("listModal").addEventListener("click", function (e) {
+  if (e.target === this) closeListModal();
+});
+document.getElementById("signOutBtn").addEventListener("click", async function () {
+  if (sb) await sb.auth.signOut();
+  currentUser = null;
+  myProfile = null;
+  updateAuthUI();
+});
+
+document.getElementById("feed").innerHTML = '<div class="empty">Loading listings...</div>';
+renderChips();
+initForm();
+initAuth();
+refreshFeed();
+</script>
+</body>
+</html>
